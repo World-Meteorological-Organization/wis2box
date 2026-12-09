@@ -22,6 +22,7 @@
 from enum import Enum
 import importlib
 import logging
+import sys
 from typing import Any
 
 LOGGER = logging.getLogger(__name__)
@@ -111,6 +112,11 @@ def load_plugin(plugin_type: PluginTypes,
         raise InvalidPluginError(msg)
 
     packagename, classname = codepath.rsplit('.', 1)
+
+    if packagename.split('.')[0] in sys.stdlib_module_names:
+        msg = 'Invalid plugin name'
+        LOGGER.exception(msg)
+        raise InvalidPluginError(msg)
 
     LOGGER.debug(f'Package name: {packagename}')
     LOGGER.debug(f'Class name: {classname}')
