@@ -11,6 +11,9 @@ services:
     container_name: traefik
     image: traefik:v3.7
     restart: unless-stopped
+    networks:
+      default:
+        ipv4_address: 172.30.50.2
     command:
       - --api.insecure=true
       - --certificatesresolvers.myresolver.acme.tlschallenge=true
@@ -41,6 +44,14 @@ services:
       - "traefik.tcp.routers.mqtts.tls.certresolver=myresolver"
       - "traefik.tcp.routers.mqtts.service=mosquitto-mqtt"
       - "traefik.tcp.services.mosquitto-mqtt.loadbalancer.server.port=1883"
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.50.0/24
+          gateway: 172.30.50.1
+          ip_range: 172.30.50.128/25
 
 volumes:
   traefik-letsencrypt:
