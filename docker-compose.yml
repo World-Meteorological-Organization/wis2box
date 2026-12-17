@@ -150,3 +150,11 @@ volumes:
   minio-data:
   auth-data:
   mosquitto-config:
+
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.51.0/24
+          gateway: 172.30.51.1
