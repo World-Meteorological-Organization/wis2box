@@ -28,6 +28,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from urllib.parse import urlparse
 
 if subprocess.call(['docker', 'compose'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) > 0:
@@ -65,6 +66,7 @@ parser.add_argument(
 
 commands = [
     'build',
+    'check-nginx',
     'config',
     'down',
     'execute',
@@ -84,18 +86,22 @@ commands = [
 parser.add_argument('command',
                     choices=commands,
                     help="""
-    - config: validate and view Docker configuration
     - build [containers]: build all services
-    - start [containers]: start system
-    - start-dev [containers]: start system in local development mode
+    - check-nginx: check nginx status and local access rules
+    - config: validate and view Docker configuration
+    - down [containers]: stop and remove system
+    - execute [command]: execute a command in wis2box-management
+    - lint: run PEP8 checks against local Python code
+    - logs [containers]: follow container logs
     - login [container]: login to the container (default: wis2box-management)
-    - login-root [container]: login to the container as root
-    - stop: stop [container] system
-    - update: update Docker images
     - prune: cleanup dangling containers and images
     - restart [containers]: restart one or all containers
+    - start [containers]: start system
+    - start-dev [containers]: start system in local development mode
     - status [containers|-a]: view status of wis2box containers
-    - lint: run PEP8 checks against local Python code
+    - stop: stop [container] system
+    - up [containers]: create and start system
+    - update: update Docker images
     """)
 
 parser.add_argument('args', nargs=argparse.REMAINDER)
@@ -141,6 +147,45 @@ def run(cmd, silence_stderr=False) -> None:
         subprocess.run(cmd, stderr=subprocess.DEVNULL)
 
     return None
+
+
+def check_nginx(docker_compose_args: str) -> int:
+    compose = split(f'{DOCKER_COMPOSE_COMMAND} {docker_compose_args}')
+    container = subprocess.run(compose + ['ps', '-a', '-q', 'web-proxy'],
+                               capture_output=True, text=True)
+    if container.returncode:
+        print(container.stderr, end='', file=sys.stderr)
+        return container.returncode
+    container_id = container.stdout.strip()
+    if container_id:
+        state = subprocess.run(['docker', 'inspect', '--format',
+                                '{{.State.Status}}', container_id],
+                               capture_output=True, text=True)
+        if state.returncode:
+            print(state.stderr, end='', file=sys.stderr)
+            return state.returncode
+        running = state.stdout.strip() == 'running'
+    else:
+        running = False
+
+    if not running:
+        script = ("printf '127.0.0.1 minio mosquitto wis2box-api "
+                  "wis2box-webapp wis2box-auth wis2box-ui\\n' >> /etc/hosts "
+                  "&& nginx -t")
+        result = subprocess.run(
+            compose + ['run', '--rm', '--no-deps', '-T', '--entrypoint',
+                       '/bin/sh', 'web-proxy', '-c', script])
+        if result.returncode:
+            return result.returncode
+
+    print('Local access rules (nginx/ip-access-local.conf):')
+    with open('nginx/ip-access-local.conf', encoding='utf-8') as config:
+        print(config.read().strip())
+    if running:
+        print('nginx successfully started')
+    else:
+        print('Run python3 wis2box-ctl.py start to start the stack.')
+    return 0
 
 
 def fetch_data_from_url(url: str, headers: dict = {}) -> bytes:
@@ -439,7 +484,9 @@ def make(args) -> None:
             args.command == 'update' and '--restart' in args.args):
         update_global_access_config()
 
-    if args.command == "config":
+    if args.command == "check-nginx":
+        sys.exit(check_nginx(docker_compose_args))
+    elif args.command == "config":
         run(split(f'{DOCKER_COMPOSE_COMMAND} {docker_compose_args} config'))
     elif args.command == "build":
         build_local_images()
@@ -469,8 +516,6 @@ def make(args) -> None:
         run(['docker', 'exec', '-i', 'wis2box-management', 'sh', '-c', containers])
     elif args.command == "login":
         run(split(f'docker exec -it {container} /bin/bash'))
-    elif args.command == "login-root":
-        run(split(f'docker exec -u -0 -it {container} /bin/bash'))
     elif args.command == "logs":
         run(split(
             f'{DOCKER_COMPOSE_COMMAND} {docker_compose_args} logs --follow {containers}'))
