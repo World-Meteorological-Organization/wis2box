@@ -31,12 +31,13 @@ jobs:
         ssh-keygen -t rsa -b 4096 -f tests/data/.ssh/id_rsa -N "" -q
         ls -lh tests/data/.ssh/
         mkdir -p tests/data/.htpasswd
-    - name: setup wis2box configuration, replace localhost with IP on host 📦
+    - name: setup wis2box configuration, replace localhost with IP on host, add to ip-access-local.conf 📦
       run: |
         export IP=$(hostname -I | awk '{print $1}')
         cp tests/test.env wis2box.env
         sed -i "s/localhost/$IP/g" wis2box.env
         cat wis2box.env
+        echo "allow $IP/32;" >> nginx/ip-access-local.conf
         python3 wis2box-ctl.py config
     - name: build wis2box
       run: |
