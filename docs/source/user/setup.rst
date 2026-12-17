@@ -97,13 +97,14 @@ Once the command above is completed, check that all services are running (and he
 
    python3 wis2box-ctl.py status
 
-Check that all services are Up and not unhealthy:
+Check that all services are Up and not unhealthy or restarting:
 
 .. code-block:: bash
 
             Name                       Command                  State                           Ports
    -----------------------------------------------------------------------------------------------------------------------
    elasticsearch            /bin/tini -- /usr/local/bi ...   Up (healthy)   9200/tcp, 9300/tcp
+   elasticsearch-exporter   /bin/elasticsearch ...           Up (healthy)   7979/tcp
    grafana                  /run.sh                          Up             0.0.0.0:3000->3000/tcp
    loki                     /usr/bin/loki -config.file ...   Up             3100/tcp
    mosquitto                /docker-entrypoint.sh /usr ...   Up             0.0.0.0:1883->1883/tcp, 0.0.0.0:8884->8884/tcp
@@ -117,8 +118,32 @@ Check that all services are Up and not unhealthy:
    wis2box-ui               /docker-entrypoint.sh ngin ...   Up             0.0.0.0:9999->80/tcp
    wis2box-webapp           sh /wis2box-webapp/ ...          Up (healthy)   4173/tcp
 
-
 Refer to the :ref:`troubleshooting` section if this is not the case.
+
+IP access configuration
+-----------------------
+
+As of wis2box-1.4, nginx restricts access to the web interfaces and MQTT broker to IP addresses allowed by its configuration.
+The allowlist combines addresses from ``nginx/ip-access-global.conf`` and ``nginx/ip-access-local.conf``; all other addresses are denied.
+
+The file ``nginx/ip-access-global.conf`` is automatically generated and contains the IP addresses of the WIS2 Global Services.
+
+Ensure that the IP address for your system is included in ``nginx/ip-access-local.conf`` before opening the web interfaces or connecting to MQTT. 
+
+For example if your system's IP address is ``203.0.113.10`` you can add it as follows:
+
+.. code-block:: bash
+
+   echo "allow 203.0.113.10/32;" >> nginx/ip-access-local.conf
+
+To apply the changes, restart the nginx container:
+
+.. code-block:: bash
+
+   docker restart nginx
+
+If wis2box is behind a reverse proxy, configure ``nginx/real-ip.conf`` with the trusted proxy address and forwarded-IP header so nginx can identify the original client address for HTTP requests. 
+Make sure the address evaluated by nginx is allowed; depending on the proxy and connection type, this may be the proxy's address rather than the client's.
 
 Check HTTP interfaces on web-proxy
 ----------------------------------

@@ -20,7 +20,9 @@ Please ensure that you follow these best practices to ensure your wis2box-instan
 * Never share the values of ``WIS2BOX_BROKER_PASSWORD`` and ``WIS2BOX_STORAGE_PASSWORD`` as they are only for internal use
 * Store the authentication tokens used in the wis2box-webapp securely and do not share them with unauthorized users
 * Use SSL/TLS encryption to secure your services. For details on enabling SSL see the :ref:`ssl-setup` section below.
-* Consider customizing the default web configuration defined in ``nginx/nginx.conf`` to expose only the services to be shared with the public
+
+As of wis2box-1.4, the default nginx configuration within the wis2box docker composer stack will limit access to IP addresses of WIS2 Global Services.
+To add additional IP addresses to access the web-interfaces in your wis2box you must update the file ``nginx/ip-access-local.conf``.
 
 .. important::
 
@@ -264,13 +266,6 @@ Please note that after changing the ``WIS2BOX_URL`` and ``WIS2BOX_API_URL`` envi
   python3 wis2box-ctl.py stop
   python3 wis2box-ctl.py start
 
-After restarting wis2box, repeat the commands for adding your dataset and publishing your metadata, to ensure that URLs are updated accordingly:
-
-.. code-block:: bash
-
-  python3 wis2box-ctl.py login
-  wis2box dataset publish /data/wis2box/metadata/discovery/metadata-synop.yml
-
 Built-in SSL support
 --------------------
 
@@ -295,14 +290,6 @@ You will need to restart your wis2box instance after enabling SSL:
 
 Your wis2box instance will now apply TLS encryption to the HTTP and MQTT services, exposing them on HTTPS (port 443) and MQTTS (port 8883). 
 When setting up the network routing of your wis2box instance, only ports 443 and 8883 need to be exposed to the public internet.
-
-After restarting wis2box, repeat the commands for adding your dataset and publishing your metadata, to ensure that URLs are updated accordingly:
-
-.. code-block:: bash
-
-  python3 wis2box-ctl.py login
-  wis2box data add-collection ${WIS2BOX_HOST_DATADIR}/surface-weather-observations.yml
-  wis2box metadata discovery publish ${WIS2BOX_HOST_DATADIR}/surface-weather-observations.yml
 
 .. _`Mosquitto`: https://mosquitto.org/
 .. _`pygeoapi`: https://pygeoapi.io/
