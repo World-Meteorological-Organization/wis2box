@@ -169,6 +169,7 @@ def check_nginx(docker_compose_args: str) -> int:
         running = False
 
     if not running:
+        print('nginx is not running, checking configuration.')
         script = ("printf '127.0.0.1 minio mosquitto wis2box-api "
                   "wis2box-webapp wis2box-auth wis2box-ui\\n' >> /etc/hosts "
                   "&& nginx -t")
@@ -178,9 +179,6 @@ def check_nginx(docker_compose_args: str) -> int:
         if result.returncode:
             return result.returncode
 
-    print('Local access rules (nginx/ip-access-local.conf):')
-    with open('nginx/ip-access-local.conf', encoding='utf-8') as config:
-        print(config.read().strip())
     if running:
         print('nginx successfully started')
     else:
@@ -485,7 +483,7 @@ def make(args) -> None:
         update_global_access_config()
 
     if args.command == "check-nginx":
-        sys.exit(check_nginx(docker_compose_args))
+        check_nginx(docker_compose_args)
     elif args.command == "config":
         run(split(f'{DOCKER_COMPOSE_COMMAND} {docker_compose_args} config'))
     elif args.command == "build":

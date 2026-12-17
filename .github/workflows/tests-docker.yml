@@ -37,8 +37,9 @@ jobs:
         cp tests/test.env wis2box.env
         sed -i "s/localhost/$IP/g" wis2box.env
         cat wis2box.env
-        echo "allow $IP/32;" >> nginx/ip-access-local.conf
         python3 wis2box-ctl.py config
+        echo "allow $IP/32;" >> nginx/ip-access-local.conf
+        cat nginx/ip-access-local.conf
     - name: build wis2box
       run: |
         python3 wis2box-ctl.py build
@@ -52,6 +53,7 @@ jobs:
         for i in {1..12}; do
           if docker logs wis2box-management | grep -q "Starting wis2box subscriber"; then
             echo "wis2box-management started successfully."
+            python3 wis2box-ctl.py check-nginx
             exit 0
           fi
           echo "Waiting for wis2box-management to start..."
