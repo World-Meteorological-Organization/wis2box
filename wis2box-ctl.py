@@ -26,6 +26,7 @@ import glob
 import http.client
 import json
 import os
+import re
 import subprocess
 from urllib.parse import urlparse
 
@@ -181,8 +182,13 @@ def update_global_access_config() -> None:
         'Z2l0aHViLmlvL3dpczJib3gvd2lzMi5jb25m'
     ).decode('utf-8')
     data = fetch_data_from_url(url)
-    with open('nginx/ip-access-global.conf', 'wb') as config:
-        config.write(data)
+    octet = r'(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])'
+    ip_pattern = re.compile(rf'{octet}(?:\.{octet}){{3}}')
+    with open('nginx/ip-access-global.conf', 'w', encoding='utf-8') as config:
+        for line in data.decode('utf-8').splitlines():
+            address = line.strip()
+            if ip_pattern.fullmatch(address):
+                config.write(f'allow {address}/32;\n')
 
 
 def get_resolved_version() -> str:
