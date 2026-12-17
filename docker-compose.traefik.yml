@@ -6,6 +6,14 @@ services:
     - "traefik.http.routers.wis2box.entrypoints=websecure"
     - "traefik.http.routers.wis2box.tls.certresolver=myresolver"
     - "traefik.http.services.wis2box.loadbalancer.server.port=80"
+    - "traefik.tcp.routers.mqtts.rule=HostSNI(`*`)"
+    - "traefik.tcp.routers.mqtts.entrypoints=mqtts"
+    - "traefik.tcp.routers.mqtts.tls=true"
+    - "traefik.tcp.routers.mqtts.tls.certresolver=myresolver"
+    - "traefik.tcp.routers.mqtts.tls.domains[0].main=${WIS2BOX_HOST}"
+    - "traefik.tcp.routers.mqtts.service=nginx-mqtt"
+    - "traefik.tcp.services.nginx-mqtt.loadbalancer.server.port=1884"
+    - "traefik.tcp.services.nginx-mqtt.loadbalancer.proxyprotocol.version=2"
     
   traefik:
     container_name: traefik
@@ -18,6 +26,8 @@ services:
       - --api.insecure=true
       - --certificatesresolvers.myresolver.acme.tlschallenge=true
       - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
       - --entrypoints.mqtts.address=:8883
       - --providers.docker=true
@@ -34,16 +44,6 @@ services:
     ports:
       - "9000:9000"
       - "9001:9001"
-
-  mosquitto:
-    labels:
-      - "traefik.enable=true"
-      - "traefik.tcp.routers.mqtts.rule=HostSNI(`*`)"
-      - "traefik.tcp.routers.mqtts.entrypoints=mqtts"
-      - "traefik.tcp.routers.mqtts.tls=true"
-      - "traefik.tcp.routers.mqtts.tls.certresolver=myresolver"
-      - "traefik.tcp.routers.mqtts.service=mosquitto-mqtt"
-      - "traefik.tcp.services.mosquitto-mqtt.loadbalancer.server.port=1883"
 
 networks:
   default:
