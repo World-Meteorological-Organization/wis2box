@@ -21,7 +21,6 @@
 ###############################################################################
 
 import argparse
-import base64
 import glob
 import http.client
 import json
@@ -87,7 +86,7 @@ parser.add_argument('command',
                     choices=commands,
                     help="""
     - build [containers]: build all services
-    - check-nginx: check nginx status and local access rules
+    - check-nginx: check nginx status
     - config: validate and view Docker configuration
     - down [containers]: stop and remove system
     - execute [command]: execute a command in wis2box-management
@@ -149,13 +148,17 @@ def run(cmd, silence_stderr=False) -> None:
     return None
 
 
-def check_nginx(docker_compose_args: str) -> int:
+def check_nginx(docker_compose_args: str) -> None:
+    
+    # run restart first, to apply latest nginx configuration changes
+    subprocess.run(['docker', 'restart', 'nginx'])
+    
     compose = split(f'{DOCKER_COMPOSE_COMMAND} {docker_compose_args}')
     container = subprocess.run(compose + ['ps', '-a', '-q', 'web-proxy'],
                                capture_output=True, text=True)
     if container.returncode:
         print(container.stderr, end='', file=sys.stderr)
-        return container.returncode
+        return
     container_id = container.stdout.strip()
     if container_id:
         state = subprocess.run(['docker', 'inspect', '--format',
@@ -163,7 +166,7 @@ def check_nginx(docker_compose_args: str) -> int:
                                capture_output=True, text=True)
         if state.returncode:
             print(state.stderr, end='', file=sys.stderr)
-            return state.returncode
+            return
         running = state.stdout.strip() == 'running'
     else:
         running = False
@@ -177,13 +180,13 @@ def check_nginx(docker_compose_args: str) -> int:
             compose + ['run', '--rm', '--no-deps', '-T', '--entrypoint',
                        '/bin/sh', 'web-proxy', '-c', script])
         if result.returncode:
-            return result.returncode
+            print('nginx configuration test failed.')
+            return
 
     if running:
         print('nginx successfully started')
     else:
         print('Run python3 wis2box-ctl.py start to start the stack.')
-    return 0
 
 
 def fetch_data_from_url(url: str, headers: dict = {}) -> bytes:
@@ -220,18 +223,24 @@ def fetch_data_from_url(url: str, headers: dict = {}) -> bytes:
 
 
 def update_global_access_config() -> None:
-    url = base64.b64decode(
-        'aHR0cHM6Ly93b3JsZC1tZXRlb3JvbG9naWNhbC1vcmdhbml6YXRpb24u'
-        'Z2l0aHViLmlvL3dpczJib3gvd2lzMi5jb25m'
-    ).decode('utf-8')
-    data = fetch_data_from_url(url)
+    url = 'https://world-meteorological-organization.github.io/wis2box/wis2.conf'
+    try:
+        data = fetch_data_from_url(url).decode('utf-8')
+    except (SystemExit, UnicodeDecodeError):
+        print(f'Could not access: {url}')
+        print('Keeping existing whitelist for WIS2 Global Services')
+        return
     octet = r'(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])'
     ip_pattern = re.compile(rf'{octet}(?:\.{octet}){{3}}')
+    addresses = [line.strip() for line in data.splitlines()
+                 if ip_pattern.fullmatch(line.strip())]
+    if not addresses:
+        print('No valid global IP addresses found')
+        print('Keeping existing whitelist for WIS2 Global Services')
+        return
     with open('nginx/ip-access-global.conf', 'w', encoding='utf-8') as config:
-        for line in data.decode('utf-8').splitlines():
-            address = line.strip()
-            if ip_pattern.fullmatch(address):
-                config.write(f'allow {address}/32;\n')
+        for address in addresses:
+            config.write(f'allow {address}/32;\n')
 
 
 def get_resolved_version() -> str:
