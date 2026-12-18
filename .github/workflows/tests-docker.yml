@@ -53,6 +53,7 @@ jobs:
         for i in {1..12}; do
           if docker logs wis2box-management | grep -q "Starting wis2box subscriber"; then
             echo "wis2box-management started successfully."
+            # run check-nginx to have info in case downloads fail
             python3 wis2box-ctl.py check-nginx
             exit 0
           fi

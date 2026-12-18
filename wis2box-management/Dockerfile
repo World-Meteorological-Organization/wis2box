@@ -31,7 +31,7 @@ ENV TZ="Etc/UTC" \
 # install dependencies
 RUN apt-get update -y \
     # upgrade apt packages to fix CVE-2026-109518
-    && apt-get install -y --only-upgrade apt libapt-pkg6.0t64 \
+    && apt-get install -y --only-upgrade apt libapt-pkg6.0t64 login passwd \
     && apt-get install -y ${DEBIAN_PACKAGES} \
     # cleanup
     && apt autoremove -y  \
