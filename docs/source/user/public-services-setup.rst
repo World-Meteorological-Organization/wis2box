@@ -21,8 +21,8 @@ Please ensure that you follow these best practices to ensure your wis2box-instan
 * Store the authentication tokens used in the wis2box-webapp securely and do not share them with unauthorized users
 * Use SSL/TLS encryption to secure your services. For details on enabling SSL see the :ref:`ssl-setup` section below.
 
-As of wis2box-1.4, the default nginx configuration within the wis2box docker composer stack will limit access to IP addresses of WIS2 Global Services.
-To add additional IP addresses to access the web-interfaces in your wis2box you must update the file ``nginx/ip-access-local.conf``.
+As of wis2box 1.4, the default nginx configuration within the wis2box Docker Compose stack will limit access to IP addresses of WIS2 Global Services.
+To add additional IP addresses to access the web interfaces in your wis2box the file ``nginx/ip-access-local.conf`` must be updated.
 
 .. important::
 
