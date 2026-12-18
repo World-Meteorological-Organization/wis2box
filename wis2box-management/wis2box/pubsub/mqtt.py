@@ -47,13 +47,21 @@ class MQTTPubSubClient(BasePubSubClient):
         self.test_status = 'unknown'
         self.type = 'mqtt'
         self._port = self.broker_url.port
-        self.client_id = f"wis2box-mqtt-{self.broker['client_type']}-{random.randint(0, 1000)}"  # noqa
+        # The subscriber keeps one named, persistent session, so the broker
+        # queues QoS 1 messages published while it is starting or restarting
+        # instead of dropping them.
+        persistent = self.broker['client_type'] == 'subscriber'
+        if persistent:
+            self.client_id = 'wis2box-mqtt-subscriber'
+        else:
+            self.client_id = f"wis2box-mqtt-{self.broker['client_type']}-{random.randint(0, 1000)}"  # noqa
 
         msg = f'Connecting to broker {self.broker} with id {self.client_id}'
         LOGGER.debug(msg)
         self.conn = mqtt_client.Client(
             callback_api_version=mqtt_client.CallbackAPIVersion.VERSION2,
-            client_id=self.client_id)
+            client_id=self.client_id,
+            clean_session=not persistent)
 
         self.conn.enable_logger(logger=LOGGER)
 

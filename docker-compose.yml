@@ -116,6 +116,7 @@ services:
       - wis2box.env
     volumes:
       - mosquitto-config:/mosquitto/config
+      - mosquitto-data:/mosquitto/data
 
   wis2box-management:
     container_name: wis2box-management
@@ -150,6 +151,7 @@ volumes:
   minio-data:
   auth-data:
   mosquitto-config:
+  mosquitto-data:
 
 networks:
   default:
