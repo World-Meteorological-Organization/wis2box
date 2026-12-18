@@ -123,7 +123,7 @@ Refer to the :ref:`troubleshooting` section if this is not the case.
 IP access configuration
 -----------------------
 
-As of wis2box-1.4, nginx restricts access to the web interfaces and MQTT broker to IP addresses allowed by its configuration.
+As of wis2box 1.4, nginx restricts access to the web interfaces and MQTT broker to IP addresses allowed by its configuration.
 The allowlist combines addresses from ``nginx/ip-access-global.conf`` and ``nginx/ip-access-local.conf``; all other addresses are denied.
 
 The file ``nginx/ip-access-global.conf`` is automatically generated and contains the IP addresses of the WIS2 Global Services.
@@ -142,7 +142,7 @@ To apply the changes, restart the nginx container:
 
    docker restart nginx
 
-If wis2box is behind a reverse proxy, configure ``nginx/real-ip.conf`` with the trusted proxy address and forwarded-IP header so nginx can identify the original client address for HTTP requests. 
+If wis2box is behind a reverse proxy, configure ``nginx/real-ip.conf`` with the trusted proxy address and forwarded IP header so nginx can identify the original client address for HTTP requests. 
 Make sure the address evaluated by nginx is allowed; depending on the proxy and connection type, this may be the proxy's address rather than the client's.
 
 Check HTTP interfaces on web-proxy
