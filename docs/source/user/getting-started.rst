@@ -79,9 +79,10 @@ The wis2box-software requires the following network ports to be available on the
 In order for the wis2box to be accessible from the Internet, the following ports on the host should be routed to a public IP address:
 
 * 80/tcp (HTTP)
+* 443/tcp (HTTPS)
 * 1883/tcp (MQTT)
+* 8883/tcp (MQTTS)
 
-It is recommended to use a reverse proxy (for example `NGINX`_) to provide HTTPS access to the wis2box.
 
 System requirements
 -------------------
@@ -130,7 +131,7 @@ The following commands can be used to set up the required software on Ubuntu (22
     sudo pip3 install pyopenssl --upgrade
     sudo pip3 install urllib3==1.26.0
 
-For Ubuntu 24.04 LTS, you will need to use a virtual environment to install the required Python packages:
+For Ubuntu 24.04 LTS or above, you will need to use a virtual environment to install the required Python packages:
 
 .. code-block:: bash
 
