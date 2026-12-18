@@ -52,7 +52,7 @@ def exists(path: str) -> bool:
     LOGGER.debug(f'Connecting to storage: {name}')
     storage = load_plugin('storage', defs)
 
-    identifier = storage_path.replace(name, '')
+    identifier = storage_path.replace(name, '').lstrip('/')
 
     LOGGER.debug(f'Checking if {identifier} exists')
     return storage.exists(identifier)
@@ -111,7 +111,7 @@ def list_content(basepath: str) -> Any:
     LOGGER.debug(f'Connecting to storage: {name}')
     storage = load_plugin('storage', defs)
 
-    prefix = storage_path.replace(name, '')
+    prefix = storage_path.replace(name, '').lstrip('/')
 
     LOGGER.debug(f'List identifiers matching {prefix}')
     return storage.list_objects(prefix)
@@ -172,7 +172,7 @@ def delete_data(path: str) -> Any:
     LOGGER.debug(f'Connecting to storage: {name}')
     storage = load_plugin('storage', defs)
 
-    identifier = storage_path.replace(name, '')
+    identifier = storage_path.replace(name, '').lstrip('/')
 
     LOGGER.debug(f'Delete data for {identifier}')
     return storage.delete(identifier)
@@ -201,7 +201,7 @@ def move_data(old_path: str, path: str) -> Any:
     LOGGER.debug(f'Connecting to storage: {name}')
     storage = load_plugin('storage', defs)
 
-    identifier = storage_path.replace(name, '')
+    identifier = storage_path.replace(name, '').lstrip('/')
 
     data = get_data(old_path)
 
